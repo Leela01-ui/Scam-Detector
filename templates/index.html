@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Scam / Fake News Detector</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='index.css') }}">
+</head>
+<body>
+    <div class="container">
+        <h1>AI Scam / Fake News Detector</h1>
+
+        <textarea id="inputText" placeholder="Paste the email or text here..."></textarea>
+        <button id="checkBtn">Check</button>
+
+        <div class="result" id="result" style="display: none;">
+            <p><strong>Label:</strong> <span id="label"></span></p>
+            <p><strong>Trust Score:</strong> <span id="trust"></span>%</p>
+            <div class="progress-bar">
+                <div id="scoreBar" class="progress-bar-fill"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const checkBtn = document.getElementById('checkBtn');
+        const resultDiv = document.getElementById('result');
+        const labelSpan = document.getElementById('label');
+        const trustSpan = document.getElementById('trust');
+
+        function updateScoreBar(score) {
+            const scoreBar = document.getElementById('scoreBar');
+            const n = Math.max(0, Math.min(100, Number(score)));
+
+            scoreBar.style.width = n + '%';
+
+            if (n >= 70) {
+                scoreBar.style.background = 'linear-gradient(90deg, #2ecc71, #27ae60)'; // green
+            } else if (n >= 40) {
+                scoreBar.style.background = 'linear-gradient(90deg, #f1c40f, #f39c12)'; // yellow
+            } else {
+                scoreBar.style.background = 'linear-gradient(90deg, #e74c3c, #c0392b)'; // red
+            }
+        }
+
+        checkBtn.addEventListener('click', async () => {
+            const text = document.getElementById('inputText').value;
+
+            if (!text.trim()) {
+                alert("Please enter some text!");
+                return;
+            }
+
+            try {
+                const response = await fetch('http://127.0.0.1:5000/predict', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ text })
+                });
+
+                if (!response.ok) throw new Error("Server error!");
+
+                const data = await response.json();
+                const prediction = data.predictions[0];
+
+                labelSpan.textContent = prediction.label;
+                const score = (prediction.trust_score * 100).toFixed(2);
+                trustSpan.textContent = score;
+
+                updateScoreBar(score);
+
+                resultDiv.style.display = 'block';
+
+            } catch (error) {
+                alert("Error: " + error.message);
+            }
+        });
+    </script>
+</body>
+</html>
